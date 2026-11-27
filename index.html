@@ -9,6 +9,32 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        body {
+            overscroll-behavior-y: contain;
+        }
+        .pull-to-refresh-indicator {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            z-index: 1000;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35em;
+            transform: translate(-50%, -70px);
+            opacity: 0;
+            transition: transform 0.16s ease, opacity 0.16s ease;
+            pointer-events: none;
+        }
+        .pull-to-refresh-indicator.visible {
+            opacity: 1;
+        }
         /* Paleta Vivid Dark: Ciemne tło, jaskrawe akcenty */
         :root {
             --bg-main: #12181B;
@@ -382,6 +408,329 @@
 
         .hidden { display: none !important; }
 
+        .profile-summary {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 0 0 20px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+        }
+        .profile-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 2px solid var(--card-border);
+            background: rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            overflow: hidden;
+        }
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .profile-name {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .profile-editor-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .profile-avatar-large {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 2px solid var(--card-border);
+            background: rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 2em;
+            flex-shrink: 0;
+        }
+        .profile-avatar-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .balance-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 18px 0 12px;
+        }
+        .balance-card {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 14px 12px;
+            text-align: center;
+        }
+        .balance-card .label {
+            display: block;
+            font-size: 0.75em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .balance-card .value {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .balance-actions {
+            margin-top: 8px;
+            display: flex;
+            justify-content: center;
+        }
+        .balance-edit-btn {
+            background: var(--input-bg);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 0.72em;
+            cursor: pointer;
+        }
+        .note-card {
+            margin-top: 12px;
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+        .note-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: var(--text-main);
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .notes-list {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .note-item {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 8px 6px;
+            font-size: 0.72em;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            min-height: 52px;
+        }
+        .note-item strong {
+            font-size: 0.98em;
+        }
+        .note-item span {
+            color: var(--text-muted);
+            font-size: 1.25em;
+            font-weight: 700;
+        }
+        .note-item-image {
+            width: 110px;
+            height: 62px;
+            object-fit: cover;
+            border-radius: 5px;
+            margin-bottom: 2px;
+            border: 1px solid var(--card-border);
+        }
+        .nominal-settings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .nominal-settings-item {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 8px;
+            display: grid;
+            gap: 6px;
+        }
+        .nominal-settings-item label {
+            display: block;
+            color: var(--text-main);
+            font-size: 0.78em;
+            font-weight: 600;
+        }
+        .nominal-settings-item input[type="number"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .nominal-settings-item input[type="file"] {
+            width: 100%;
+            min-width: 0;
+            font-size: 0.68em;
+        }
+
+        .entry-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.62);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            padding: 20px;
+        }
+        .entry-modal.show {
+            display: flex;
+        }
+        .entry-modal-card {
+            width: min(420px, 100%);
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+        }
+        .entry-modal-card h3 {
+            margin: 0 0 16px;
+            text-align: center;
+            color: var(--text-main);
+        }
+        .entry-modal-grid {
+            display: grid;
+            gap: 10px;
+        }
+        .entry-modal-grid .radio-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .entry-modal-grid .source-choice {
+            flex: 1;
+            min-width: 120px;
+            justify-content: center;
+            min-height: 44px;
+            margin: 0;
+            padding: 10px 12px;
+            box-sizing: border-box;
+            border: 2px solid var(--card-border);
+            border-radius: 10px;
+            background: var(--input-bg);
+            cursor: pointer;
+            font-weight: 600;
+            transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+        }
+        .entry-modal-grid .source-choice input {
+            margin: 0;
+        }
+        .entry-modal-grid .source-choice.selected {
+            border-color: var(--accent-blue);
+            background: color-mix(in srgb, var(--accent-blue) 18%, var(--input-bg));
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 28%, transparent);
+        }
+        .entry-modal-grid .source-choice.selected-cash {
+            border-color: var(--accent-primary);
+            background: color-mix(in srgb, var(--accent-primary) 18%, var(--input-bg));
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-primary) 28%, transparent);
+        }
+        .split-amount-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .split-amount-row.hidden {
+            display: none;
+        }
+        .entry-modal-grid label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-main);
+            font-size: 0.9em;
+        }
+        .denomination-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .denomination-item {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: grid;
+            gap: 6px;
+        }
+        .denomination-item span {
+            color: var(--text-main);
+            font-size: 0.82em;
+            font-weight: 600;
+        }
+        .denomination-add {
+            width: 100%;
+            min-height: 58px;
+            border: 2px solid var(--card-border);
+            border-radius: 8px;
+            background: var(--input-bg);
+            color: var(--text-main);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            gap: 2px;
+            font-weight: 700;
+        }
+        .denomination-add:hover {
+            border-color: var(--accent-primary);
+        }
+        .denomination-add strong {
+            font-size: 1.05em;
+        }
+        .denomination-add span {
+            font-size: 1.15em;
+            color: var(--accent-primary);
+        }
+        .denomination-remove {
+            width: 100%;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 5px;
+            font-weight: 700;
+        }
+        .entry-modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+        .entry-modal-actions button {
+            flex: 1;
+        }
+
         #chart-container {
             width: 100%;
             height: 280px;
@@ -390,6 +739,7 @@
     </style>
 </head>
 <body>
+    <div id="pull-to-refresh-indicator" class="pull-to-refresh-indicator" aria-hidden="true">↻</div>
     <div class="bg-animation">
         <div class="bg-bar bar1"></div>
         <div class="bg-bar bar2"></div>
@@ -400,7 +750,6 @@
         <button id="settings-icon" class="settings-btn hidden" onclick="showTab('settings')" title="Ustawienia">⚙️</button>
         <button class="refresh-btn" onclick="location.reload()" title="Odśwież aplikację">🔄</button>
         <h1>Licznik Pieniędzy</h1>
-        
         <!-- Ekran blokady PIN -->
         <div id="view-pin" class="selection-menu">
             <h2 style="color: var(--text-main); margin-bottom: 20px; font-size: 1.1em; font-weight: normal;">🔒 Podaj PIN</h2>
@@ -431,6 +780,28 @@
                     <button id="subtract-entry-button" title="Odejmij kwotę">-</button>
                 </div>
                 <div id="total-display">Suma: 0.00 zł</div>
+                <div id="balance-row" class="balance-row">
+                    <div class="balance-card">
+                        <span class="label">Bank</span>
+                        <span id="bank-balance" class="value">0.00 zł</span>
+                        <div class="balance-actions">
+                            <button class="balance-edit-btn" type="button" onclick="openBalanceEditor('bank')" title="Edytuj saldo banku">✏️ Saldo</button>
+                        </div>
+                    </div>
+                    <div class="balance-card">
+                        <span class="label">Gotówka</span>
+                        <span id="cash-balance" class="value">0.00 zł</span>
+                        <div class="balance-actions">
+                            <button class="balance-edit-btn" type="button" onclick="openBalanceEditor('cash')" title="Edytuj saldo gotówki">✏️ Saldo</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="note-card">
+                    <div class="note-card-header">
+                        <span>Nominały gotówki</span>
+                    </div>
+                    <div id="cash-notes" class="notes-list"></div>
+                </div>
                 <div id="entry-fields-container"></div>
             </div>
 
@@ -458,9 +829,23 @@
 
             <div id="view-settings" class="hidden">
                 <h3 style="font-size: 1em; color: var(--text-main); font-weight: 600; text-align: center;">Ustawienia</h3>
-                
+
                 <div class="sync-box">
-                    <h4 style="margin-top:0; color: var(--text-main); font-size: 0.85em; font-weight: 600; margin-bottom: 12px;">🎯 Usuwanie celów</h4>
+                    <h4 style="margin-top:0; color: var(--text-main); font-size: 0.85em; font-weight: 600; margin-bottom: 12px;">💵 Podział</h4>
+                    <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; font-size: 0.9em;">
+                        <input type="checkbox" id="split-toggle" onchange="toggleSplitMode()">
+                        <span>Włącz podział na Bank i Gotówkę</span>
+                    </label>
+                </div>
+
+                <div class="sync-box">
+                    <h4 style="margin-top:0; color: var(--text-main); font-size: 0.85em; font-weight: 600; margin-bottom: 12px;">💵 Nominały gotówki</h4>
+                    <div id="cash-nominal-settings" class="nominal-settings-grid"></div>
+                    <button class="add-amount-button btn-small" type="button" style="width: 100%; margin-top: 10px; background-color: var(--accent-primary);" onclick="saveCashNominalSettings()">Zapisz nominały i korekty</button>
+                </div>
+
+                <div class="sync-box">
+                    <h4 style="margin-top:0; color: var(--text-main); font-size: 0.85em; font-weight: 600; margin-bottom: 12px;">🎯 Zarządzanie celami</h4>
                     <div id="settings-sets-list"></div>
                 </div>
 
@@ -480,17 +865,66 @@
         </div>
     </div>
 
+    <div id="entry-modal" class="entry-modal">
+        <div class="entry-modal-card">
+            <h3 id="entry-modal-title">Dodaj kwotę</h3>
+            <div class="entry-modal-grid">
+                <div id="entry-modal-single-amount-wrap">
+                    <label>Wpisz kwotę:</label>
+                    <input type="number" id="entry-modal-amount" step="0.01" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
+                </div>
+                <div>
+                    <label>Gdzie wpłynęły pieniądze?</label>
+                    <div class="radio-row">
+                        <label class="source-choice selected" data-source-choice="bank"><input type="checkbox" name="entry-source" value="bank" checked> Bank</label>
+                        <label class="source-choice" data-source-choice="cash"><input type="checkbox" name="entry-source" value="cash"> Gotówka</label>
+                    </div>
+                </div>
+                <div id="entry-modal-split-amounts" class="split-amount-row hidden">
+                    <div>
+                        <label>Kwota z banku:</label>
+                        <input type="number" id="entry-modal-bank-amount" step="0.01" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label>Kwota z gotówki:</label>
+                        <input type="number" id="entry-modal-cash-amount" step="0.01" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
+                    </div>
+                </div>
+                <div>
+                    <label>Data:</label>
+                    <input type="text" id="entry-modal-date" style="width: 100%; margin-top: 8px; box-sizing: border-box;" placeholder="DD MM RRRR">
+                </div>
+                <div>
+                    <label>Źródło (opcjonalnie):</label>
+                    <input type="text" id="entry-modal-source" style="width: 100%; margin-top: 8px; box-sizing: border-box;" placeholder="np. Wynagrodzenie">
+                </div>
+                <div id="entry-modal-nominals-wrap">
+                    <label>Nominały:</label>
+                    <div id="entry-modal-banknotes" class="denomination-list"></div>
+                    <div id="entry-modal-nominal-status" style="margin-top: 8px; font-size: 0.82em; font-weight: 600;"></div>
+                </div>
+            </div>
+            <div class="entry-modal-actions">
+                <button class="add-amount-button btn-small" id="entry-modal-cancel" style="background-color: var(--accent-danger);">Anuluj</button>
+                <button class="add-amount-button btn-small" id="entry-modal-confirm">Zapisz</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let totalAmount = 0;
         let savedEntries = [];
-        let currentSetId = 'komputer';
+        let currentSetId = localStorage.getItem('lastSelectedSetId') || 'komputer';
         let myChart = null;
+        const denominationValues = [10, 20, 50, 100, 200, 500];
 
         const totalDisplay = document.getElementById('total-display');
         const addEntryButton = document.getElementById('add-entry-button');
         const subtractEntryButton = document.getElementById('subtract-entry-button');
         const entryFieldsContainer = document.getElementById('entry-fields-container');
         const historyList = document.getElementById('history-list');
+        const bankBalanceDisplay = document.getElementById('bank-balance');
+        const cashBalanceDisplay = document.getElementById('cash-balance');
 
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js').catch(err => console.error("SW Registration failed", err));
@@ -501,10 +935,592 @@
             appSets = [{ id: 'komputer', name: 'Komputer', icon: '💻' }];
             localStorage.setItem('appSets', JSON.stringify(appSets));
         }
+        const savedSelectedSetId = localStorage.getItem('lastSelectedSetId');
+        if (savedSelectedSetId && appSets.some(set => set.id === savedSelectedSetId)) {
+            currentSetId = savedSelectedSetId;
+        } else if (!appSets.some(set => set.id === currentSetId)) {
+            currentSetId = appSets[0].id;
+        }
 
         const legacyEntries = localStorage.getItem('moneyEntries');
         if (legacyEntries && !localStorage.getItem('moneyEntries_komputer')) {
             localStorage.setItem('moneyEntries_komputer', legacyEntries);
+        }
+
+        function getCurrentSetDataKey() {
+            return 'setData_' + currentSetId;
+        }
+
+        function getSetBalances() {
+            const saved = JSON.parse(localStorage.getItem(getCurrentSetDataKey()) || '{}');
+            return {
+                bank: Number(saved.bank || 0),
+                cash: Number(saved.cash || 0),
+                bankNotes: serializeNotesMap(saved.bankNotes || {}),
+                cashNotes: serializeNotesMap(saved.cashNotes || {}),
+                bankAdjustment: Number(saved.bankAdjustment || 0),
+                cashAdjustment: Number(saved.cashAdjustment || 0),
+                cashNoteAdjustment: serializeNotesMap(saved.cashNoteAdjustment || {})
+            };
+        }
+
+        function saveSetBalances(data) {
+            const existing = JSON.parse(localStorage.getItem(getCurrentSetDataKey()) || '{}');
+            localStorage.setItem(getCurrentSetDataKey(), JSON.stringify({ ...existing, ...data }));
+        }
+
+        function toggleSplitMode() {
+            const splitToggle = document.getElementById('split-toggle');
+            const balanceRow = document.getElementById('balance-row');
+            const shouldShow = !!(splitToggle && splitToggle.checked);
+            localStorage.setItem('splitMode_' + currentSetId, shouldShow ? '1' : '0');
+            if (balanceRow) balanceRow.style.display = shouldShow ? 'grid' : 'none';
+        }
+
+        function serializeNotesMap(notes) {
+            const result = {};
+            denominationValues.forEach(value => {
+                const count = Number(notes && notes[value]) || 0;
+                result[value] = count;
+            });
+            return result;
+        }
+
+        function renderNoteChips(element, notes, location) {
+            if (!element) return;
+            if (location !== 'cash') {
+                element.innerHTML = '';
+                return;
+            }
+            element.innerHTML = '';
+            const images = getCashNominalImages();
+            denominationValues.forEach(value => {
+                const count = Number(notes && notes[value]) || 0;
+                const chip = document.createElement('div');
+                chip.className = 'note-item';
+                const imageHtml = images[value] ? `<img class="note-item-image" src="${images[value]}" alt="${value} zł">` : '';
+                chip.innerHTML = `${imageHtml}<strong>${value} zł</strong><span>${count} szt.</span>`;
+                element.appendChild(chip);
+            });
+        }
+
+        function getCashNominalImages() {
+            const saved = JSON.parse(localStorage.getItem('cashNominalImages_' + currentSetId) || '{}');
+            return saved && typeof saved === 'object' ? saved : {};
+        }
+
+        function renderCashNominalSettings() {
+            const container = document.getElementById('cash-nominal-settings');
+            if (!container) return;
+
+            const balances = getSetBalances();
+            const images = getCashNominalImages();
+            container.innerHTML = '';
+
+            denominationValues.forEach(value => {
+                const item = document.createElement('div');
+                item.className = 'nominal-settings-item';
+                item.innerHTML = `
+                    <label for="nominal-count-${value}">${value} zł — liczba sztuk</label>
+                    <input type="number" id="nominal-count-${value}" min="0" step="1" value="${Number(balances.cashNotes[value] || 0)}" data-nominal="${value}">
+                    <label for="nominal-image-${value}">Zdjęcie banknotu</label>
+                    <input type="file" id="nominal-image-${value}" accept="image/*" data-nominal-image="${value}">
+                    ${images[value] ? `<img class="note-item-image" src="${images[value]}" alt="${value} zł">` : ''}
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function resizeNominalImage(file) {
+            return new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const image = new Image();
+                    image.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const maxWidth = 360;
+                        const scale = Math.min(1, maxWidth / image.width);
+                        canvas.width = Math.round(image.width * scale);
+                        canvas.height = Math.round(image.height * scale);
+                        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.78));
+                    };
+                    image.onerror = () => resolve('');
+                    image.src = reader.result;
+                };
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function saveCashNominalSettings() {
+            const balances = getSetBalances();
+            const editedCounts = {};
+            let valid = true;
+            let cashCountValueChange = 0;
+
+            denominationValues.forEach(value => {
+                const input = document.getElementById(`nominal-count-${value}`);
+                const parsed = Number(input ? input.value : -1);
+                if (!Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
+                    valid = false;
+                    return;
+                }
+                editedCounts[value] = parsed;
+                cashCountValueChange += (parsed - Number(balances.cashNotes[value] || 0)) * value;
+            });
+
+            if (!valid) {
+                alert('Wprowadź poprawną liczbę sztuk (0 lub więcej) dla każdego nominału.');
+                return;
+            }
+
+            const imageInputs = document.querySelectorAll('input[data-nominal-image]');
+            const processImages = Array.from(imageInputs).map(async input => {
+                if (!input.files || !input.files[0]) return null;
+                const value = Number(input.dataset.nominalImage);
+                const resized = await resizeNominalImage(input.files[0]);
+                return resized ? { value, resized } : null;
+            });
+
+            Promise.all(processImages).then(results => {
+                const images = getCashNominalImages();
+                results.forEach(result => {
+                    if (result) images[result.value] = result.resized;
+                });
+                localStorage.setItem('cashNominalImages_' + currentSetId, JSON.stringify(images));
+
+                const cashNoteAdjustment = { ...balances.cashNoteAdjustment };
+                denominationValues.forEach(value => {
+                    cashNoteAdjustment[value] = Number(cashNoteAdjustment[value] || 0)
+                        + (editedCounts[value] - Number(balances.cashNotes[value] || 0));
+                });
+
+                const cashAdjustment = Number(balances.cashAdjustment || 0) + cashCountValueChange;
+                const bankAdjustment = Number(balances.bankAdjustment || 0) - cashCountValueChange;
+
+                saveSetBalances({
+                    cashNotes: serializeNotesMap(editedCounts),
+                    bankAdjustment,
+                    cashAdjustment,
+                    cashNoteAdjustment: serializeNotesMap(cashNoteAdjustment)
+                });
+
+                updateBalancesDisplay();
+                renderCashNominalSettings();
+                alert('Nominały i korekty zostały zapisane.');
+            });
+        }
+
+        function openNoteEditor(location, denominationValue) {
+            if (location !== 'cash') {
+                return;
+            }
+
+            const balances = getSetBalances();
+            const notes = balances.cashNotes || {};
+            const targetValue = Number(denominationValue);
+
+            if (Number.isFinite(targetValue)) {
+                const currentValue = Number(notes[targetValue] || 0);
+                const input = prompt(`Ilość nominału ${targetValue}zł w gotówce:`, String(currentValue));
+                if (input === null) return;
+                const parsed = Number(input);
+                if (!Number.isFinite(parsed) || parsed < 0) {
+                    alert('Wprowadź poprawną liczbę większą lub równą 0.');
+                    return;
+                }
+
+                const newData = getSetBalances();
+                newData.cashNotes = serializeNotesMap({
+                    ...newData.cashNotes,
+                    [targetValue]: parsed
+                });
+                saveSetBalances({
+                    bank: newData.bank,
+                    cash: newData.cash,
+                    bankAdjustment: newData.bankAdjustment,
+                    cashAdjustment: newData.cashAdjustment,
+                    bankNotes: newData.bankNotes,
+                    cashNotes: newData.cashNotes
+                });
+                updateBalancesDisplay();
+                return;
+            }
+
+            const edited = {};
+            let ok = true;
+            denominationValues.forEach(value => {
+                const currentValue = Number(notes[value] || 0);
+                const input = prompt(`Ilość nominału ${value}zł w gotówce:`, String(currentValue));
+                if (input === null) {
+                    ok = false;
+                    return;
+                }
+                const parsed = Number(input);
+                if (!Number.isFinite(parsed) || parsed < 0) {
+                    alert('Wprowadź poprawną liczbę większą lub równą 0.');
+                    ok = false;
+                    return;
+                }
+                edited[value] = parsed;
+            });
+
+            if (!ok) return;
+
+            const newData = getSetBalances();
+            newData.cashNotes = serializeNotesMap(edited);
+            saveSetBalances({
+                bank: newData.bank,
+                cash: newData.cash,
+                bankAdjustment: newData.bankAdjustment,
+                cashAdjustment: newData.cashAdjustment,
+                bankNotes: newData.bankNotes,
+                cashNotes: newData.cashNotes
+            });
+            updateBalancesDisplay();
+        }
+
+        function updateBalancesDisplay() {
+            const balances = getSetBalances();
+            if (bankBalanceDisplay) bankBalanceDisplay.textContent = `${balances.bank.toFixed(2)} zł`;
+            if (cashBalanceDisplay) cashBalanceDisplay.textContent = `${balances.cash.toFixed(2)} zł`;
+            renderNoteChips(document.getElementById('cash-notes'), balances.cashNotes, 'cash');
+            const splitToggle = document.getElementById('split-toggle');
+            const balanceRow = document.getElementById('balance-row');
+            const noteCard = document.querySelector('.note-card');
+            const shouldShow = splitToggle ? splitToggle.checked : true;
+            if (balanceRow) balanceRow.style.display = shouldShow ? 'grid' : 'none';
+            if (noteCard) noteCard.style.display = 'block';
+        }
+
+        function setManualBalances() {
+            const balances = getSetBalances();
+            const bank = Number(prompt('Ustaw saldo banku w zł:', (Number(balances.bank) || 0).toFixed(2)) || 0);
+            const cash = Number(prompt('Ustaw saldo gotówki w zł:', (Number(balances.cash) || 0).toFixed(2)) || 0);
+            if (!Number.isFinite(bank) || bank < 0 || !Number.isFinite(cash) || cash < 0) {
+                alert('Wprowadź poprawne wartości większe lub równe 0.');
+                return;
+            }
+            const bankEntryTotal = savedEntries.filter(entry => entry.location === 'bank').reduce((sum, entry) => sum + Number(entry.val || 0), 0);
+            const cashEntryTotal = savedEntries.filter(entry => entry.location === 'cash').reduce((sum, entry) => sum + Number(entry.val || 0), 0);
+            saveSetBalances({
+                bank,
+                cash,
+                bankAdjustment: Number((bank - bankEntryTotal).toFixed(2)),
+                cashAdjustment: Number((cash - cashEntryTotal).toFixed(2)),
+                bankNotes: balances.bankNotes,
+                cashNotes: balances.cashNotes
+            });
+            updateBalancesDisplay();
+            updateTotal();
+            alert('Saldo zostało zapisane.');
+        }
+
+        function openBalanceEditor(location) {
+            const balances = getSetBalances();
+            const currentValue = location === 'bank' ? Number(balances.bank || 0) : Number(balances.cash || 0);
+            const label = location === 'bank' ? 'banku' : 'gotówki';
+            const value = prompt(`Ustaw saldo ${label} w zł:`, currentValue.toFixed(2));
+            if (value === null) return;
+            const parsed = Number(value);
+            if (!Number.isFinite(parsed) || parsed < 0) {
+                alert('Wprowadź poprawną kwotę większą lub równą 0.');
+                return;
+            }
+            const newData = getSetBalances();
+            if (location === 'bank') {
+                const bankEntryTotal = savedEntries.filter(entry => entry.location === 'bank').reduce((sum, entry) => sum + Number(entry.val || 0), 0);
+                newData.bank = parsed;
+                newData.bankAdjustment = Number((parsed - bankEntryTotal).toFixed(2));
+            } else {
+                const cashEntryTotal = savedEntries.filter(entry => entry.location === 'cash').reduce((sum, entry) => sum + Number(entry.val || 0), 0);
+                newData.cash = parsed;
+                newData.cashAdjustment = Number((parsed - cashEntryTotal).toFixed(2));
+            }
+            saveSetBalances({
+                bank: newData.bank,
+                cash: newData.cash,
+                bankAdjustment: newData.bankAdjustment,
+                cashAdjustment: newData.cashAdjustment,
+                bankNotes: newData.bankNotes,
+                cashNotes: newData.cashNotes
+            });
+            updateBalancesDisplay();
+            updateTotal();
+        }
+
+        function aggregateSetBalancesFromEntries() {
+            const bankNotes = {};
+            const cashNotes = {};
+            denominationValues.forEach(value => {
+                bankNotes[value] = 0;
+                cashNotes[value] = 0;
+            });
+
+            savedEntries.forEach(entry => {
+                const sign = entry.val >= 0 ? 1 : -1;
+                const notes = entry.notes || {};
+                const locationKey = entry.location === 'cash' ? cashNotes : bankNotes;
+                denominationValues.forEach(value => {
+                    const count = Number(notes[value] || 0);
+                    locationKey[value] += sign * count;
+                });
+            });
+
+            const balances = getSetBalances();
+            balances.bank = savedEntries.filter(entry => entry.location === 'bank').reduce((sum, entry) => sum + Number(entry.val || 0), 0)
+                + Number(balances.bankAdjustment || 0);
+            balances.cash = savedEntries.filter(entry => entry.location === 'cash').reduce((sum, entry) => sum + Number(entry.val || 0), 0)
+                + Number(balances.cashAdjustment || 0);
+            balances.bankNotes = serializeNotesMap(bankNotes);
+            denominationValues.forEach(value => {
+                cashNotes[value] += Number(balances.cashNoteAdjustment[value] || 0);
+            });
+            balances.cashNotes = serializeNotesMap(cashNotes);
+            saveSetBalances({
+                bank: balances.bank,
+                cash: balances.cash,
+                bankNotes: balances.bankNotes,
+                cashNotes: balances.cashNotes
+            });
+            updateBalancesDisplay();
+        }
+
+        function openEntryModal(mode) {
+            const modal = document.getElementById('entry-modal');
+            const amountInput = document.getElementById('entry-modal-amount');
+            const bankAmountInput = document.getElementById('entry-modal-bank-amount');
+            const cashAmountInput = document.getElementById('entry-modal-cash-amount');
+            const singleAmountWrap = document.getElementById('entry-modal-single-amount-wrap');
+            const splitAmounts = document.getElementById('entry-modal-split-amounts');
+            const dateInput = document.getElementById('entry-modal-date');
+            const sourceInput = document.getElementById('entry-modal-source');
+            const title = document.getElementById('entry-modal-title');
+            const banknotesContainer = document.getElementById('entry-modal-banknotes');
+            const nominalStatus = document.getElementById('entry-modal-nominal-status');
+            const nominalWrap = document.getElementById('entry-modal-nominals-wrap');
+            const sourceLabel = document.querySelector('#entry-modal .entry-modal-grid > div:nth-child(2) label');
+
+            title.textContent = mode === 'add' ? 'Dodaj wpływ' : 'Odejmij wydatek';
+            if (sourceLabel) {
+                sourceLabel.textContent = mode === 'add' ? 'Gdzie wpłynęły pieniądze?' : 'Z którego miejsca odejmujesz pieniądze?';
+            }
+            amountInput.value = '';
+            bankAmountInput.value = '';
+            cashAmountInput.value = '';
+            dateInput.value = formatDateForDisplay(new Date().toISOString().split('T')[0]);
+            sourceInput.value = '';
+            document.querySelectorAll('input[name="entry-source"]').forEach(checkbox => {
+                checkbox.checked = checkbox.value === 'bank';
+            });
+            document.querySelectorAll('.source-choice').forEach(choice => {
+                choice.classList.toggle('selected', choice.dataset.sourceChoice === 'bank');
+                choice.classList.remove('selected-cash');
+            });
+
+            const syncNominalStatus = () => {
+                const confirmButton = document.getElementById('entry-modal-confirm');
+                const selectedLocations = Array.from(document.querySelectorAll('input[name="entry-source"]:checked')).map(checkbox => checkbox.value);
+
+                if (!selectedLocations.includes('cash')) {
+                    nominalStatus.textContent = '';
+                    if (confirmButton) confirmButton.disabled = false;
+                    return;
+                }
+
+                const split = selectedLocations.length === 2;
+                const target = split ? parseFloat(cashAmountInput.value) : parseFloat(amountInput.value);
+                let total = 0;
+                banknotesContainer.querySelectorAll('[data-denomination]').forEach(wrap => {
+                    const count = Number(wrap.dataset.count) || 0;
+                    total += Number(wrap.dataset.denomination) * count;
+                });
+
+                if (!Number.isFinite(target) || target <= 0) {
+                    nominalStatus.textContent = 'Najpierw wpisz kwotę gotówki.';
+                    nominalStatus.style.color = 'var(--text-muted)';
+                    if (confirmButton) confirmButton.disabled = true;
+                    return;
+                }
+
+                const difference = Number((target - total).toFixed(2));
+                if (Math.abs(difference) < 0.01) {
+                    nominalStatus.textContent = `Nominały dobierają się dokładnie: ${total.toFixed(2)} zł`;
+                    nominalStatus.style.color = 'var(--accent-primary)';
+                    if (confirmButton) confirmButton.disabled = false;
+                } else {
+                    nominalStatus.textContent = difference > 0
+                        ? `Brakuje jeszcze ${difference.toFixed(2)} zł`
+                        : `Za dużo o ${Math.abs(difference).toFixed(2)} zł`;
+                    nominalStatus.style.color = 'var(--accent-danger)';
+                    if (confirmButton) confirmButton.disabled = true;
+                }
+            };
+
+            const renderNominalFields = () => {
+                const selectedLocations = Array.from(document.querySelectorAll('input[name="entry-source"]:checked')).map(checkbox => checkbox.value);
+                banknotesContainer.innerHTML = '';
+
+                if (!selectedLocations.includes('cash')) {
+                    nominalStatus.textContent = '';
+                    document.getElementById('entry-modal-confirm').disabled = false;
+                    return;
+                }
+
+                denominationValues.forEach(value => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'denomination-item';
+                    wrap.dataset.denomination = String(value);
+                    wrap.dataset.count = '0';
+                    wrap.innerHTML = `
+                        <button type="button" class="denomination-add" data-value="${value}">
+                            <strong>${value} zł</strong>
+                            <span data-count="${value}">0 szt.</span>
+                        </button>
+                        <button type="button" class="denomination-remove" data-remove="${value}" title="Usuń jeden banknot">−</button>
+                    `;
+                    banknotesContainer.appendChild(wrap);
+                });
+
+                banknotesContainer.querySelectorAll('.denomination-add').forEach(button => {
+                    button.onclick = () => {
+                        const wrap = button.closest('[data-denomination]');
+                        const count = (Number(wrap.dataset.count) || 0) + 1;
+                        wrap.dataset.count = String(count);
+                        wrap.querySelector('[data-count]').textContent = `${count} szt.`;
+                        syncNominalStatus();
+                    };
+                });
+                banknotesContainer.querySelectorAll('.denomination-remove').forEach(button => {
+                    button.onclick = () => {
+                        const wrap = button.closest('[data-denomination]');
+                        const count = Math.max(0, (Number(wrap.dataset.count) || 0) - 1);
+                        wrap.dataset.count = String(count);
+                        wrap.querySelector('[data-count]').textContent = `${count} szt.`;
+                        syncNominalStatus();
+                    };
+                });
+                syncNominalStatus();
+            };
+
+            const updateSourceSelection = () => {
+                const selectedLocations = Array.from(document.querySelectorAll('input[name="entry-source"]:checked')).map(checkbox => checkbox.value);
+                document.querySelectorAll('.source-choice').forEach(choice => {
+                    const selected = selectedLocations.includes(choice.dataset.sourceChoice);
+                    choice.classList.toggle('selected', selected && choice.dataset.sourceChoice === 'bank');
+                    choice.classList.toggle('selected-cash', selected && choice.dataset.sourceChoice === 'cash');
+                });
+
+                const split = selectedLocations.length === 2;
+                singleAmountWrap.classList.toggle('hidden', split);
+                splitAmounts.classList.toggle('hidden', !split);
+                if (nominalWrap) nominalWrap.classList.toggle('hidden', !selectedLocations.includes('cash'));
+                renderNominalFields();
+            };
+
+            document.querySelectorAll('input[name="entry-source"]').forEach(checkbox => {
+                checkbox.onchange = updateSourceSelection;
+            });
+            amountInput.oninput = syncNominalStatus;
+            cashAmountInput.oninput = syncNominalStatus;
+            updateSourceSelection();
+
+            document.getElementById('entry-modal-confirm').onclick = () => {
+                const date = parseDateFromDisplay(dateInput.value);
+                const source = sourceInput.value.trim();
+                const selectedLocations = Array.from(document.querySelectorAll('input[name="entry-source"]:checked')).map(checkbox => checkbox.value);
+                const notes = {};
+                let totalNominals = 0;
+
+                if (selectedLocations.length === 0) {
+                    alert('Wybierz Bank, Gotówkę lub oba źródła.');
+                    return;
+                }
+
+                if (selectedLocations.includes('cash')) {
+                    banknotesContainer.querySelectorAll('[data-denomination]').forEach(wrap => {
+                        const denomination = Number(wrap.dataset.denomination);
+                        const count = Number(wrap.dataset.count) || 0;
+                        if (count > 0) {
+                            notes[denomination] = count;
+                            totalNominals += denomination * count;
+                        }
+                    });
+                }
+
+                if (!date) {
+                    alert('Wprowadź poprawną datę.');
+                    return;
+                }
+
+                const entriesToSave = [];
+                if (selectedLocations.length === 2) {
+                    const bankAmount = parseFloat(bankAmountInput.value);
+                    const cashAmount = parseFloat(cashAmountInput.value);
+                    if (Number.isNaN(bankAmount) || bankAmount <= 0 || Number.isNaN(cashAmount) || cashAmount <= 0) {
+                        alert('Wprowadź poprawną kwotę dla banku i gotówki.');
+                        return;
+                    }
+
+                    const enteredBankAmount = Number(bankAmount.toFixed(2));
+                    const enteredCashAmount = Number(cashAmount.toFixed(2));
+                    if (Math.abs(totalNominals - enteredCashAmount) > 0.01) {
+                        alert('Suma nominałów musi odpowiadać kwocie z gotówki.');
+                        return;
+                    }
+
+                    entriesToSave.push({
+                        id: Date.now() + Math.random(),
+                        val: mode === 'add' ? enteredBankAmount : -enteredBankAmount,
+                        date,
+                        source,
+                        location: 'bank',
+                        notes: {}
+                    });
+                    entriesToSave.push({
+                        id: Date.now() + Math.random(),
+                        val: mode === 'add' ? enteredCashAmount : -enteredCashAmount,
+                        date,
+                        source,
+                        location: 'cash',
+                        notes: serializeNotesMap(notes)
+                    });
+                } else {
+                    const rawAmount = parseFloat(amountInput.value);
+                    if (Number.isNaN(rawAmount) || rawAmount <= 0) {
+                        alert('Wprowadź poprawną kwotę.');
+                        return;
+                    }
+
+                    const enteredAmount = Number(rawAmount.toFixed(2));
+                    const location = selectedLocations[0];
+                    if (location === 'cash' && Math.abs(totalNominals - enteredAmount) > 0.01) {
+                        alert('Suma nominałów musi odpowiadać wpisanej kwocie.');
+                        return;
+                    }
+
+                    entriesToSave.push({
+                        id: Date.now() + Math.random(),
+                        val: mode === 'add' ? enteredAmount : -enteredAmount,
+                        date,
+                        source,
+                        location,
+                        notes: location === 'cash' ? serializeNotesMap(notes) : {}
+                    });
+                }
+
+                savedEntries.push(...entriesToSave);
+                saveToStorage();
+                aggregateSetBalancesFromEntries();
+                updateTotal();
+                renderHistory();
+                modal.classList.remove('show');
+                updateBalancesDisplay();
+            };
+
+            document.getElementById('entry-modal-cancel').onclick = () => modal.classList.remove('show');
+            modal.classList.add('show');
         }
 
         let currentPin = localStorage.getItem('appPin') || '1109';
@@ -514,11 +1530,75 @@
         let darkMode = localStorage.getItem('darkMode') === 'true';
         if (darkMode) document.body.classList.add('dark-mode');
 
+        function getCurrentSet() {
+            return appSets.find(set => set.id === currentSetId) || appSets[0] || { id: 'komputer', name: 'Cel', icon: '🎯', avatar: '' };
+        }
+
+        function renderSetAvatar(element, setData) {
+            if (!element) return;
+            element.innerHTML = '';
+
+            if (setData && setData.avatar && setData.avatar.startsWith('data:image/')) {
+                const img = document.createElement('img');
+                img.src = setData.avatar;
+                img.alt = 'Zdjęcie celu';
+                element.appendChild(img);
+                return;
+            }
+
+            const iconText = (setData && setData.icon) ? setData.icon : '🎯';
+            element.textContent = iconText;
+        }
+
+        function updateProfileDisplay() {
+            const currentSet = getCurrentSet();
+            const settingsPreview = document.getElementById('profile-settings-preview');
+            const settingsInput = document.getElementById('profile-name-input');
+
+            if (settingsInput) settingsInput.value = currentSet.name || 'Cel';
+            if (settingsPreview) renderSetAvatar(settingsPreview, currentSet);
+        }
+
+        function saveProfileSettings() {
+            const currentSet = getCurrentSet();
+            const input = document.getElementById('profile-name-input');
+            if (!currentSet) return;
+
+            if (input) {
+                const trimmedName = input.value.trim();
+                currentSet.name = trimmedName || currentSet.name || 'Cel';
+            }
+
+            localStorage.setItem('appSets', JSON.stringify(appSets));
+            updateProfileDisplay();
+            renderSetsList();
+            renderSettingsSetsList();
+            document.getElementById('current-set-title').textContent = `${currentSet.icon || '🎯'} Cel: ${currentSet.name}`;
+        }
+
+        function handleProfileAvatarUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                const currentSet = getCurrentSet();
+                if (!currentSet) return;
+                currentSet.avatar = reader.result;
+                localStorage.setItem('appSets', JSON.stringify(appSets));
+                updateProfileDisplay();
+                renderSetsList();
+                renderSettingsSetsList();
+            };
+            reader.readAsDataURL(file);
+        }
+
         function updateThemeIcon() {
             const btn = document.getElementById('theme-toggle-btn');
             if (btn) btn.textContent = darkMode ? '☀️' : '🌙';
         }
         updateThemeIcon();
+        updateProfileDisplay();
         Chart.defaults.color = '#FFFFFF';
 
         if (!pinEnabled) {
@@ -527,6 +1607,9 @@
             document.getElementById('settings-icon').classList.remove('hidden');
             document.getElementById('sets-icon').classList.remove('hidden');
             renderSetsList();
+            if (currentSetId && appSets.some(set => set.id === currentSetId)) {
+                localStorage.setItem('lastSelectedSetId', currentSetId);
+            }
         }
 
         window.checkPin = () => {
@@ -552,10 +1635,16 @@
             appSets.forEach(set => {
                 const item = document.createElement('div');
                 item.className = 'set-option';
-                item.innerHTML = `
-                    <button class="circle-btn" onclick="openApp('${set.id}')">${set.icon || '🎯'}</button>
-                    <span class="set-label">${set.name}</span>
-                `;
+                const btn = document.createElement('button');
+                btn.className = 'circle-btn';
+                btn.type = 'button';
+                btn.setAttribute('onclick', `openApp('${set.id}')`);
+                renderSetAvatar(btn, set);
+                const label = document.createElement('span');
+                label.className = 'set-label';
+                label.textContent = set.name;
+                item.appendChild(btn);
+                item.appendChild(label);
                 container.appendChild(item);
             });
 
@@ -589,13 +1678,86 @@
                 row.style.borderRadius = '8px';
                 row.style.border = '1px solid var(--card-border)';
 
-                row.innerHTML = `
-                    <span style="font-size: 0.9em; font-weight: 500; color: var(--text-main);">${set.icon || '🎯'} ${set.name}</span>
-                    <button class="add-amount-button btn-small" style="background-color: var(--accent-danger);" onclick="deleteSet('${set.id}')">Usuń</button>
-                `;
+                const label = document.createElement('span');
+                label.style.fontSize = '0.9em';
+                label.style.fontWeight = '500';
+                label.style.color = 'var(--text-main)';
+                label.textContent = `${set.icon || '🎯'} ${set.name}`;
+
+                const actions = document.createElement('div');
+                actions.style.display = 'flex';
+                actions.style.gap = '6px';
+
+                const editButton = document.createElement('button');
+                editButton.type = 'button';
+                editButton.className = 'add-amount-button btn-small';
+                editButton.title = 'Edytuj cel';
+                editButton.textContent = '✏️';
+                editButton.style.backgroundColor = 'var(--accent-blue)';
+                editButton.onclick = () => editSet(set.id);
+
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'add-amount-button btn-small';
+                deleteButton.title = 'Usuń cel';
+                deleteButton.textContent = 'Usuń';
+                deleteButton.style.backgroundColor = 'var(--accent-danger)';
+                deleteButton.onclick = () => deleteSet(set.id);
+
+                actions.appendChild(editButton);
+                actions.appendChild(deleteButton);
+                row.appendChild(label);
+                row.appendChild(actions);
                 container.appendChild(row);
             });
         }
+
+        window.editSet = (setId) => {
+            const setObj = appSets.find(s => s.id === setId);
+            if (!setObj) return;
+
+            const newName = prompt('Zmień nazwę celu:', setObj.name || '');
+            if (newName === null) return;
+            setObj.name = newName.trim() || setObj.name || 'Cel';
+
+            const newIcon = prompt('Zmień ikonę/emoji celu (opcjonalnie):', setObj.icon || '🎯');
+            if (newIcon !== null) {
+                setObj.icon = newIcon.trim() || setObj.icon || '🎯';
+            }
+
+            const shouldEditImage = confirm('Czy chcesz zmienić zdjęcie tego celu?');
+            if (shouldEditImage) {
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.accept = 'image/*';
+                fileInput.style.display = 'none';
+                fileInput.onchange = () => {
+                    const file = fileInput.files && fileInput.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        setObj.avatar = reader.result;
+                        localStorage.setItem('appSets', JSON.stringify(appSets));
+                        updateProfileDisplay();
+                        renderSetsList();
+                        renderSettingsSetsList();
+                        if (currentSetId === setId) {
+                            document.getElementById('current-set-title').textContent = `${setObj.icon || '🎯'} Cel: ${setObj.name}`;
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                };
+                fileInput.click();
+            }
+
+            localStorage.setItem('appSets', JSON.stringify(appSets));
+            updateProfileDisplay();
+            renderSetsList();
+            renderSettingsSetsList();
+            if (currentSetId === setId) {
+                document.getElementById('current-set-title').textContent = `${setObj.icon || '🎯'} Cel: ${setObj.name}`;
+            }
+        };
 
         window.addNewSet = () => {
             const name = prompt("Podaj nazwę nowego celu (np. Wakacje, Samochód, Telefon):");
@@ -610,6 +1772,8 @@
 
             appSets.push(newSet);
             localStorage.setItem('appSets', JSON.stringify(appSets));
+            localStorage.setItem('lastSelectedSetId', newSet.id);
+            currentSetId = newSet.id;
             renderSetsList();
             renderSettingsSetsList();
         };
@@ -622,14 +1786,20 @@
                 appSets = appSets.filter(s => s.id !== setId);
                 localStorage.setItem('appSets', JSON.stringify(appSets));
                 localStorage.removeItem('moneyEntries_' + setId);
+                localStorage.removeItem('setData_' + setId);
+                localStorage.removeItem('cashNominalImages_' + setId);
 
                 if (currentSetId === setId && appSets.length > 0) {
                     currentSetId = appSets[0].id;
+                    localStorage.setItem('lastSelectedSetId', currentSetId);
                     const newSetObj = appSets[0];
                     document.getElementById('current-set-title').textContent = `${newSetObj.icon} Cel: ${newSetObj.name}`;
                     loadEntriesForCurrentSet();
+                } else if (appSets.length > 0) {
+                    localStorage.setItem('lastSelectedSetId', currentSetId);
                 }
 
+                updateProfileDisplay();
                 renderSetsList();
                 renderSettingsSetsList();
             }
@@ -638,11 +1808,13 @@
         window.goToSets = () => {
             document.getElementById('app-content').classList.add('hidden');
             document.getElementById('view-selection').classList.remove('hidden');
+            updateProfileDisplay();
             renderSetsList();
         };
 
         window.openApp = (setId) => {
             currentSetId = setId;
+            localStorage.setItem('lastSelectedSetId', setId);
             const setObj = appSets.find(s => s.id === setId) || { name: 'Cel', icon: '🎯' };
 
             document.getElementById('view-selection').classList.add('hidden');
@@ -650,6 +1822,7 @@
             document.getElementById('settings-icon').classList.remove('hidden');
             document.getElementById('sets-icon').classList.remove('hidden');
             document.getElementById('current-set-title').textContent = `${setObj.icon} Cel: ${setObj.name}`;
+            updateProfileDisplay();
             
             loadEntriesForCurrentSet();
             showTab('start');
@@ -657,13 +1830,19 @@
 
         function loadEntriesForCurrentSet() {
             let raw = JSON.parse(localStorage.getItem('moneyEntries_' + currentSetId) || '[]');
-            savedEntries = raw.map(e => typeof e === 'object' ? e : { id: Date.now() + Math.random(), val: e });
+            savedEntries = raw.map(e => typeof e === 'object' ? e : { id: Date.now() + Math.random(), val: e, location: 'bank', notes: {} });
             saveToStorage();
 
             totalAmount = 0;
             savedEntries.forEach(entry => { totalAmount += entry.val; });
+            aggregateSetBalancesFromEntries();
             updateTotal();
             refreshStartView();
+            const splitToggle = document.getElementById('split-toggle');
+            if (splitToggle) {
+                splitToggle.checked = localStorage.getItem('splitMode_' + currentSetId) !== '0';
+                toggleSplitMode();
+            }
         }
 
         window.toggleDarkMode = () => {
@@ -701,12 +1880,73 @@
             document.getElementById('new-pin-2').value = '';
         };
 
+        const profileAvatarInput = document.getElementById('profile-avatar-input');
+        if (profileAvatarInput) {
+            profileAvatarInput.addEventListener('change', handleProfileAvatarUpload);
+        }
+
+        const splitToggle = document.getElementById('split-toggle');
+        if (splitToggle) {
+            splitToggle.addEventListener('change', toggleSplitMode);
+        }
+
         document.getElementById('pin-input').addEventListener('keypress', (e) => {
             if (e.key === 'Enter') checkPin();
         });
 
+        (function setupPullToRefresh() {
+            const indicator = document.getElementById('pull-to-refresh-indicator');
+            let startY = 0;
+            let pulling = false;
+            const pullThreshold = 90;
+
+            window.addEventListener('touchstart', (event) => {
+                if (window.scrollY > 0 || event.touches.length !== 1) return;
+                startY = event.touches[0].clientY;
+                pulling = true;
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (event) => {
+                if (!pulling || window.scrollY > 0 || event.touches.length !== 1) return;
+                const distance = event.touches[0].clientY - startY;
+                if (distance <= 0) return;
+
+                const displayDistance = Math.min(distance, pullThreshold);
+                indicator.classList.add('visible');
+                indicator.style.transform = `translate(-50%, ${displayDistance - 70}px) rotate(${displayDistance * 3}deg)`;
+            }, { passive: true });
+
+            window.addEventListener('touchend', (event) => {
+                if (!pulling) return;
+                pulling = false;
+
+                const endY = event.changedTouches && event.changedTouches[0]
+                    ? event.changedTouches[0].clientY
+                    : startY;
+                const distance = endY - startY;
+
+                if (distance >= pullThreshold && window.scrollY === 0) {
+                    indicator.style.transform = 'translate(-50%, 38px) rotate(360deg)';
+                    setTimeout(() => location.reload(), 180);
+                    return;
+                }
+
+                indicator.classList.remove('visible');
+                indicator.style.transform = 'translate(-50%, -70px)';
+            }, { passive: true });
+
+            window.addEventListener('touchcancel', () => {
+                pulling = false;
+                indicator.classList.remove('visible');
+                indicator.style.transform = 'translate(-50%, -70px)';
+            }, { passive: true });
+        })();
+
         function updateTotal() {
+            const balances = getSetBalances();
+            totalAmount = Number(balances.bank || 0) + Number(balances.cash || 0);
             totalDisplay.textContent = `Suma: ${totalAmount.toFixed(2)} zł`;
+            updateBalancesDisplay();
         }
 
         function formatDateForDisplay(isoDateString) {
@@ -743,6 +1983,10 @@
 
         function saveToStorage() {
             localStorage.setItem('moneyEntries_' + currentSetId, JSON.stringify(savedEntries));
+        }
+
+        function getSourceLabel(location) {
+            return location === 'cash' ? 'Gotówka' : 'Bank';
         }
 
         function showTab(tabName) {
@@ -787,9 +2031,11 @@
             if (tabName === 'chart') renderChart();
 
             if (tabName === 'settings') {
+                updateProfileDisplay();
                 document.getElementById('pin-toggle').checked = pinEnabled;
                 document.getElementById('pin-change-section').classList.toggle('hidden', !pinEnabled);
                 renderSettingsSetsList();
+                renderCashNominalSettings();
             }
         }
 
@@ -856,7 +2102,7 @@
                 const isSub = entry.val < 0;
                 li.className = 'history-item' + (isSub ? ' subtraction' : '');
                 li.innerHTML = `
-                    <span style="flex-grow: 1; text-align: left; margin-right: 10px; word-break: break-word;"><strong>${entry.val.toFixed(2)} zł</strong> — <small style="color: var(--text-muted);">${formatDateForDisplay(entry.date) || 'Brak daty'}${entry.source ? ' - ' + entry.source : ''}</small></span>
+                    <span style="flex-grow: 1; text-align: left; margin-right: 10px; word-break: break-word;"><strong>${entry.val.toFixed(2)} zł</strong> — <small style="color: var(--text-muted);">${formatDateForDisplay(entry.date) || 'Brak daty'}${entry.source ? ' - ' + entry.source : ''}${entry.location ? ' | ' + getSourceLabel(entry.location) : ''}</small></span>
                     <div class="history-actions">
                         <button class="add-amount-button btn-small" style="background-color: var(--accent-blue)" onclick="editEntry(${originalIndex})">Edytuj</button>
                         <button class="add-amount-button btn-small" style="background-color: var(--accent-danger)" onclick="deleteEntry(${originalIndex})">Usuń</button>
@@ -875,6 +2121,7 @@
                 totalAmount -= entry.val;
                 savedEntries.splice(index, 1);
                 saveToStorage();
+                aggregateSetBalancesFromEntries();
                 updateTotal();
                 renderHistory();
                 if (row) row.remove();
@@ -890,21 +2137,24 @@
             const newAmount = prompt("Podaj nową kwotę:", Math.abs(entry.val));
             const newDateDisplay = prompt("Podaj nową datę (DD MM RRRR):", formatDateForDisplay(entry.date));
             const newSource = prompt("Podaj nowe źródło (opcjonalnie):", entry.source);
+            const newLocation = prompt("Gdzie są te pieniądze? Wpisz 'bank' albo 'cash':", entry.location || 'bank');
 
             const parsedAmount = parseFloat(newAmount);
             const newDate = parseDateFromDisplay(newDateDisplay);
-            if (!isNaN(parsedAmount) && newDate) {
+            if (!isNaN(parsedAmount) && newDate && (newLocation === 'bank' || newLocation === 'cash')) {
                 const finalVal = entry.val < 0 ? -Math.abs(parsedAmount) : Math.abs(parsedAmount);
                 totalAmount = totalAmount - entry.val + finalVal;
                 entry.val = finalVal;
                 entry.date = newDate;
                 entry.source = newSource;
+                entry.location = newLocation;
                 saveToStorage();
+                aggregateSetBalancesFromEntries();
                 updateTotal();
                 renderHistory();
                 refreshStartView();
             } else {
-                alert('Proszę wprowadzić prawidłową kwotę i datę (DD MM RRRR).');
+                alert('Proszę wprowadzić prawidłową kwotę, datę (DD MM RRRR) i lokalizację bank/cash.');
             }
         };
 
@@ -1028,31 +2278,11 @@
         }
 
         addEntryButton.addEventListener('click', () => {
-            const activeInput = entryFieldsContainer.querySelector('.entry-row input:not(:disabled)');
-            if (activeInput) {
-                const activeRow = activeInput.closest('.entry-row');
-                if (!activeRow.dataset.id) {
-                    animateRowOut(activeRow, () => { activeRow.remove(); });
-                } else {
-                    activeInput.focus();
-                }
-                return;
-            }
-            createRow(null, false, false);
+            openEntryModal('add');
         });
 
         subtractEntryButton.addEventListener('click', () => {
-            const activeInput = entryFieldsContainer.querySelector('.entry-row input:not(:disabled)');
-            if (activeInput) {
-                const activeRow = activeInput.closest('.entry-row');
-                if (!activeRow.dataset.id) {
-                    animateRowOut(activeRow, () => { activeRow.remove(); });
-                } else {
-                    activeInput.focus();
-                }
-                return;
-            }
-            createRow(null, false, true);
+            openEntryModal('subtract');
         });
 
         function getEncodedData() {
