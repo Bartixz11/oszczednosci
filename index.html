@@ -2068,6 +2068,11 @@
                 updateProfileDisplay();
                 document.getElementById('pin-toggle').checked = pinEnabled;
                 document.getElementById('pin-change-section').classList.toggle('hidden', !pinEnabled);
+                const splitToggle = document.getElementById('split-toggle');
+                if (splitToggle) {
+                    splitToggle.checked = localStorage.getItem('splitMode_' + currentSetId) !== '0';
+                    toggleSplitMode();
+                }
                 renderSettingsSetsList();
                 renderCashNominalSettings();
             }
