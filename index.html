@@ -1978,7 +1978,12 @@
 
         function updateTotal() {
             const balances = getSetBalances();
-            totalAmount = Number(balances.bank || 0) + Number(balances.cash || 0);
+            const splitEnabled = localStorage.getItem('splitMode_' + currentSetId) !== '0';
+            if (splitEnabled) {
+                totalAmount = Number(balances.bank || 0) + Number(balances.cash || 0);
+            } else {
+                totalAmount = savedEntries.reduce((sum, entry) => sum + Number(entry.val || 0), 0);
+            }
             totalDisplay.textContent = `Suma: ${totalAmount.toFixed(2)} zł`;
             updateBalancesDisplay();
         }
