@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
-            overscroll-behavior-y: contain;
+            overscroll-behavior-y: auto;
         }
         .pull-to-refresh-indicator {
             position: fixed;
@@ -1909,11 +1909,13 @@
             const indicator = document.getElementById('pull-to-refresh-indicator');
             let startY = 0;
             let pulling = false;
-            const pullThreshold = 90;
+            let pulledDistance = 0;
+            const pullThreshold = 70;
 
             window.addEventListener('touchstart', (event) => {
                 if (window.scrollY > 0 || event.touches.length !== 1) return;
                 startY = event.touches[0].clientY;
+                pulledDistance = 0;
                 pulling = true;
             }, { passive: true });
 
@@ -1922,10 +1924,11 @@
                 const distance = event.touches[0].clientY - startY;
                 if (distance <= 0) return;
 
-                const displayDistance = Math.min(distance, pullThreshold);
+                pulledDistance = Math.min(distance, pullThreshold);
+                event.preventDefault();
                 indicator.classList.add('visible');
-                indicator.style.transform = `translate(-50%, ${displayDistance - 70}px) rotate(${displayDistance * 3}deg)`;
-            }, { passive: true });
+                indicator.style.transform = `translate(-50%, ${pulledDistance - 58}px) rotate(${pulledDistance * 4}deg)`;
+            }, { passive: false });
 
             window.addEventListener('touchend', (event) => {
                 if (!pulling) return;
@@ -1935,10 +1938,14 @@
                     ? event.changedTouches[0].clientY
                     : startY;
                 const distance = endY - startY;
+                const shouldRefresh = distance >= pullThreshold || pulledDistance >= pullThreshold;
 
-                if (distance >= pullThreshold && window.scrollY === 0) {
+                if (shouldRefresh && window.scrollY === 0) {
                     indicator.style.transform = 'translate(-50%, 38px) rotate(360deg)';
-                    setTimeout(() => location.reload(), 180);
+                    indicator.textContent = '✓';
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 180);
                     return;
                 }
 
