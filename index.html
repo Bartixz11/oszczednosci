@@ -834,7 +834,7 @@
                     <h4 style="margin-top:0; color: var(--text-main); font-size: 0.85em; font-weight: 600; margin-bottom: 12px;">💵 Podział</h4>
                     <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; font-size: 0.9em;">
                         <input type="checkbox" id="split-toggle" onchange="toggleSplitMode()">
-                        <span>Włącz podział na Bank i Gotówkę</span>
+                        <span>Włącz podział na Bank i Gotówkę dla tego celu</span>
                     </label>
                 </div>
 
@@ -873,7 +873,7 @@
                     <label>Wpisz kwotę:</label>
                     <input type="number" id="entry-modal-amount" step="0.01" inputmode="decimal" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
                 </div>
-                <div>
+                <div id="entry-modal-source-wrap">
                     <label>Gdzie wpłynęły pieniądze?</label>
                     <div class="radio-row">
                         <label class="source-choice selected" data-source-choice="bank"><input type="checkbox" name="entry-source" value="bank" checked> Bank</label>
@@ -972,9 +972,11 @@
         function toggleSplitMode() {
             const splitToggle = document.getElementById('split-toggle');
             const balanceRow = document.getElementById('balance-row');
+            const noteCard = document.querySelector('.note-card');
             const shouldShow = !!(splitToggle && splitToggle.checked);
             localStorage.setItem('splitMode_' + currentSetId, shouldShow ? '1' : '0');
             if (balanceRow) balanceRow.style.display = shouldShow ? 'grid' : 'none';
+            if (noteCard) noteCard.style.display = shouldShow ? 'block' : 'none';
         }
 
         function serializeNotesMap(notes) {
@@ -1191,7 +1193,7 @@
             const noteCard = document.querySelector('.note-card');
             const shouldShow = splitToggle ? splitToggle.checked : true;
             if (balanceRow) balanceRow.style.display = shouldShow ? 'grid' : 'none';
-            if (noteCard) noteCard.style.display = 'block';
+            if (noteCard) noteCard.style.display = shouldShow ? 'block' : 'none';
         }
 
         function setManualBalances() {
@@ -1300,6 +1302,7 @@
             const banknotesContainer = document.getElementById('entry-modal-banknotes');
             const nominalStatus = document.getElementById('entry-modal-nominal-status');
             const nominalWrap = document.getElementById('entry-modal-nominals-wrap');
+            const sourceWrap = document.getElementById('entry-modal-source-wrap');
             const sourceLabel = document.querySelector('#entry-modal .entry-modal-grid > div:nth-child(2) label');
 
             title.textContent = mode === 'add' ? 'Dodaj wpływ' : 'Odejmij wydatek';
@@ -1318,6 +1321,12 @@
                 choice.classList.toggle('selected', choice.dataset.sourceChoice === 'bank');
                 choice.classList.remove('selected-cash');
             });
+
+            const splitEnabled = localStorage.getItem('splitMode_' + currentSetId) !== '0';
+            if (sourceWrap) sourceWrap.classList.toggle('hidden', !splitEnabled);
+            if (nominalWrap) nominalWrap.classList.toggle('hidden', !splitEnabled);
+            singleAmountWrap.classList.toggle('hidden', false);
+            splitAmounts.classList.toggle('hidden', true);
 
             const syncNominalStatus = () => {
                 const confirmButton = document.getElementById('entry-modal-confirm');
@@ -1415,7 +1424,13 @@
                 const split = selectedLocations.length === 2;
                 singleAmountWrap.classList.toggle('hidden', split);
                 splitAmounts.classList.toggle('hidden', !split);
-                if (nominalWrap) nominalWrap.classList.toggle('hidden', !selectedLocations.includes('cash'));
+                const splitEnabled = localStorage.getItem('splitMode_' + currentSetId) !== '0';
+                if (sourceWrap) sourceWrap.classList.toggle('hidden', !splitEnabled);
+                if (nominalWrap) nominalWrap.classList.toggle('hidden', !splitEnabled || !selectedLocations.includes('cash'));
+                if (!splitEnabled) {
+                    singleAmountWrap.classList.toggle('hidden', false);
+                    splitAmounts.classList.toggle('hidden', true);
+                }
                 renderNominalFields();
             };
 
@@ -1788,6 +1803,7 @@
                 localStorage.removeItem('moneyEntries_' + setId);
                 localStorage.removeItem('setData_' + setId);
                 localStorage.removeItem('cashNominalImages_' + setId);
+                localStorage.removeItem('splitMode_' + setId);
 
                 if (currentSetId === setId && appSets.length > 0) {
                     currentSetId = appSets[0].id;
