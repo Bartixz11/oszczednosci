@@ -1,4 +1,4 @@
-const CACHE_NAME = 'money-counter-v5';
+const CACHE_NAME = 'money-counter-v6';
 const ASSETS = [
   'index.html',
   'manifest.json',

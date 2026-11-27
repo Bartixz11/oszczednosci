@@ -871,7 +871,7 @@
             <div class="entry-modal-grid">
                 <div id="entry-modal-single-amount-wrap">
                     <label>Wpisz kwotę:</label>
-                    <input type="number" id="entry-modal-amount" step="0.01" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
+                    <input type="number" id="entry-modal-amount" step="0.01" inputmode="decimal" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
                 </div>
                 <div>
                     <label>Gdzie wpłynęły pieniądze?</label>
@@ -883,11 +883,11 @@
                 <div id="entry-modal-split-amounts" class="split-amount-row hidden">
                     <div>
                         <label>Kwota z banku:</label>
-                        <input type="number" id="entry-modal-bank-amount" step="0.01" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
+                        <input type="number" id="entry-modal-bank-amount" step="0.01" inputmode="decimal" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
                     </div>
                     <div>
                         <label>Kwota z gotówki:</label>
-                        <input type="number" id="entry-modal-cash-amount" step="0.01" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
+                        <input type="number" id="entry-modal-cash-amount" step="0.01" inputmode="decimal" style="width: 100%; margin-top: 8px; box-sizing: border-box;">
                     </div>
                 </div>
                 <div>
@@ -1022,7 +1022,7 @@
                 item.className = 'nominal-settings-item';
                 item.innerHTML = `
                     <label for="nominal-count-${value}">${value} zł — liczba sztuk</label>
-                    <input type="number" id="nominal-count-${value}" min="0" step="1" value="${Number(balances.cashNotes[value] || 0)}" data-nominal="${value}">
+                    <input type="number" id="nominal-count-${value}" min="0" step="1" inputmode="numeric" pattern="[0-9]*" value="${Number(balances.cashNotes[value] || 0)}" data-nominal="${value}">
                     <label for="nominal-image-${value}">Zdjęcie banknotu</label>
                     <input type="file" id="nominal-image-${value}" accept="image/*" data-nominal-image="${value}">
                     ${images[value] ? `<img class="note-item-image" src="${images[value]}" alt="${value} zł">` : ''}
@@ -1889,6 +1889,17 @@
         if (splitToggle) {
             splitToggle.addEventListener('change', toggleSplitMode);
         }
+
+        function applyNumericInputModes(root = document) {
+            root.querySelectorAll('input[type="number"]').forEach(input => {
+                const step = Number(input.step);
+                input.setAttribute('inputmode', Number.isFinite(step) && step > 0 && step < 1 ? 'decimal' : 'numeric');
+            });
+        }
+
+        applyNumericInputModes();
+        const numericInputObserver = new MutationObserver(() => applyNumericInputModes());
+        numericInputObserver.observe(document.body, { childList: true, subtree: true });
 
         document.getElementById('pin-input').addEventListener('keypress', (e) => {
             if (e.key === 'Enter') checkPin();
